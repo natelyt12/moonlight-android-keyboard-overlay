@@ -14,6 +14,7 @@ public class VirtualKey {
     public static final int ACTION_CODE_TOGGLE_MOUSE = 4;
     public static final int ACTION_CODE_SCROLL_UP = 5;
     public static final int ACTION_CODE_SCROLL_DOWN = 6;
+    public static final int ACTION_CODE_TOGGLE_STREAM_MENU = 7;
 
 
     public final String id;

@@ -197,9 +197,9 @@ public class VirtualKeyView extends View {
 
         bgPaint.setStyle(Paint.Style.FILL);
 
-        // Thin 1px subtle border
+        // 2px border so buttons remain crisp over dark/black stream areas
         strokePaint.setStyle(Paint.Style.STROKE);
-        strokePaint.setStrokeWidth(1f);
+        strokePaint.setStrokeWidth(2f);
 
         selectPaint.setStyle(Paint.Style.STROKE);
         selectPaint.setStrokeWidth(3f); // 3px border
@@ -500,11 +500,12 @@ public class VirtualKeyView extends View {
 
         canvas.drawRoundRect(bounds, cornerRadiusPx, cornerRadiusPx, bgPaint);
 
-        // Subtle 1px light border so buttons remain visible over dark/black stream areas
+        // 2px light border: lights up immediately on press (0ms in) and fades back with releaseAnimator
         if (!isSelected) {
+            int targetBorderColor = wasHoldOutsidePressed ? 0xFFFFE066 : 0xFFFFFFFF;
             int borderColor = pressAlphaProgress > 0f
-                    ? blendColors(0x28FFFFFF, 0x66FFFFFF, pressAlphaProgress)
-                    : 0x28FFFFFF;
+                    ? blendColors(0x38FFFFFF, targetBorderColor, pressAlphaProgress)
+                    : 0x38FFFFFF;
             strokePaint.setColor(borderColor);
             canvas.drawRoundRect(bounds, cornerRadiusPx, cornerRadiusPx, strokePaint);
         }

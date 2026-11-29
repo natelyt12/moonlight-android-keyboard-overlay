@@ -483,6 +483,20 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             virtualKeyboardController.show();
         }
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                    new android.window.OnBackInvokedCallback() {
+                        @Override
+                        public void onBackInvoked() {
+                            if (virtualKeyboardController != null && virtualKeyboardController.handleBackPressed()) {
+                                return;
+                            }
+                            finish();
+                        }
+                    });
+        }
+
 
         if (!decoderRenderer.isAvcSupported()) {
             if (spinner != null) {
@@ -1509,6 +1523,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     public void onBackPressed() {
+        if (virtualKeyboardController != null && virtualKeyboardController.handleBackPressed()) {
+            return;
+        }
         super.onBackPressed();
     }
 

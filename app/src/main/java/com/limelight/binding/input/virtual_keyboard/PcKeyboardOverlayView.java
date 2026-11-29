@@ -157,6 +157,7 @@ public class PcKeyboardOverlayView extends View {
     private int resizePointerId = -1;
     private float resizeStartRawY;
     private int viewStartHeight;
+    private float viewStartCenterX;
 
     // ----------------------------------------------------------------------------------
     // Paints & palette
@@ -563,11 +564,13 @@ public class PcKeyboardOverlayView extends View {
 
         if (k.shiftLabel != null) {
             // Real-keycap style: shifted symbol on top, primary symbol below.
-            float topSize = fitTextSize(subTextPaint, k.shiftLabel, w * 0.74f, h * 0.38f, h * 0.32f);
+            float maxTop = spToPx(10f);
+            float maxBot = spToPx(12.5f);
+            float topSize = fitTextSize(subTextPaint, k.shiftLabel, w * 0.74f, h * 0.36f, Math.min(maxTop, h * 0.28f));
             subTextPaint.setTextSize(topSize);
             subTextPaint.setColor(active ? textColor : (shifted ? colorAccent : COLOR_TEXT_DIM));
 
-            float botSize = fitTextSize(textPaint, k.label, w * 0.74f, h * 0.42f, h * 0.40f);
+            float botSize = fitTextSize(textPaint, k.label, w * 0.74f, h * 0.40f, Math.min(maxBot, h * 0.35f));
             textPaint.setTextSize(botSize);
             textPaint.setColor(textColor);
 
@@ -580,7 +583,8 @@ public class PcKeyboardOverlayView extends View {
                 label = shifted ? label.toUpperCase() : label.toLowerCase();
             }
 
-            float size = fitTextSize(textPaint, label, w * 0.8f, h * 0.56f, h * 0.46f);
+            float maxSingle = spToPx(13.5f);
+            float size = fitTextSize(textPaint, label, w * 0.8f, h * 0.50f, Math.min(maxSingle, h * 0.38f));
             textPaint.setTextSize(size);
             textPaint.setColor(textColor);
 
@@ -588,6 +592,10 @@ public class PcKeyboardOverlayView extends View {
             float baseline = k.rect.centerY() - (fm.ascent + fm.descent) / 2f;
             canvas.drawText(label, cx, baseline, textPaint);
         }
+    }
+
+    private float spToPx(float sp) {
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, getResources().getDisplayMetrics());
     }
 
     /** Shrinks {@code paint} until {@code text} fits inside the given box, returning the size. */
@@ -650,6 +658,7 @@ public class PcKeyboardOverlayView extends View {
                     resizePointerId = pointerId;
                     resizeStartRawY = event.getRawY();
                     viewStartHeight = getHeight();
+                    viewStartCenterX = getX() + (getWidth() * 0.5f);
                     return true;
                 }
 
@@ -705,6 +714,11 @@ public class PcKeyboardOverlayView extends View {
                             lp.width = newWidth;
                             lp.height = newHeight;
                             setLayoutParams(lp);
+                            if (parent != null) {
+                                float centeredX = viewStartCenterX - (newWidth * 0.5f);
+                                float clampedX = Math.max(0f, Math.min(parent.getWidth() - newWidth, centeredX));
+                                setX(clampedX);
+                            }
                         }
                     }
                     return true;
@@ -839,6 +853,13 @@ public class PcKeyboardOverlayView extends View {
 
         if (pressedKeys.remove(key)) {
             sendKeyPacket(key.keycode, false);
+            if (!key.modifier && !lockedModifiers.isEmpty()) {
+                for (KeyDef modKey : new ArrayList<>(lockedModifiers)) {
+                    pressedKeys.remove(modKey);
+                    sendKeyPacket(modKey.keycode, false);
+                }
+                lockedModifiers.clear();
+            }
             updateShiftState();
         }
     }

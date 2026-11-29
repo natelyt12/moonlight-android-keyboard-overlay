@@ -569,10 +569,18 @@
                 </LinearLayout>
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/vk_editor_hint"
                     android:textColor="#6E7681"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/vk_editor_canvas_tip"
+                    android:textColor="#8B949E"
                     android:textSize="10sp" />
 
             </LinearLayout>

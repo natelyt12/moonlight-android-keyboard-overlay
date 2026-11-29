@@ -33,8 +33,16 @@ public class VirtualKeyboardController implements VirtualKeyView.KeyActionListen
     private int opacity = 100;
     private boolean vibrationEnabled = true;
     private int vibrationDuration = 20;
+    private static final String PREF_PC_KEYBOARD_OPACITY = "vk_pc_keyboard_opacity";
+    private static final String PREF_PC_MOUSE_OPACITY = "vk_pc_mouse_opacity";
+
     private PcKeyboardOverlayView pcKeyboardOverlay = null;
     private VirtualMouseOverlayView mouseOverlay = null;
+    private StreamMenuOverlayView streamMenuOverlay = null;
+    private VirtualKeyboardEditorView editorOverlay = null;
+    private boolean isPlayablePreview = false;
+    private int pcKeyboardOpacity = 100;
+    private int mouseOverlayOpacity = 100;
     private VirtualKeyboardProfileManager.LayoutPackData currentPack = null;
     private VirtualKeyboardProfileManager.SubLayout currentSubLayout = null;
     private android.widget.TextView layoutFlashLabel = null;
@@ -52,6 +60,35 @@ public class VirtualKeyboardController implements VirtualKeyView.KeyActionListen
         this.translator = translator;
         this.parentLayout = parentLayout;
         this.context = context;
+        android.content.SharedPreferences prefs = android.preference.PreferenceManager.getDefaultSharedPreferences(context);
+        this.pcKeyboardOpacity = Math.max(10, Math.min(100, prefs.getInt(PREF_PC_KEYBOARD_OPACITY, 100)));
+        this.mouseOverlayOpacity = Math.max(10, Math.min(100, prefs.getInt(PREF_PC_MOUSE_OPACITY, 100)));
+    }
+
+    public int getPcKeyboardOpacity() {
+        return pcKeyboardOpacity;
+    }
+
+    public void setPcKeyboardOpacity(int opacityPercent) {
+        this.pcKeyboardOpacity = Math.max(10, Math.min(100, opacityPercent));
+        android.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                .edit().putInt(PREF_PC_KEYBOARD_OPACITY, this.pcKeyboardOpacity).apply();
+        if (pcKeyboardOverlay != null) {
+            pcKeyboardOverlay.setAlpha(this.pcKeyboardOpacity / 100f);
+        }
+    }
+
+    public int getMouseOverlayOpacity() {
+        return mouseOverlayOpacity;
+    }
+
+    public void setMouseOverlayOpacity(int opacityPercent) {
+        this.mouseOverlayOpacity = Math.max(10, Math.min(100, opacityPercent));
+        android.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                .edit().putInt(PREF_PC_MOUSE_OPACITY, this.mouseOverlayOpacity).apply();
+        if (mouseOverlay != null) {
+            mouseOverlay.setAlpha(this.mouseOverlayOpacity / 100f);
+        }
     }
 
     public void setOpacity(int opacityPercent) {
@@ -108,6 +145,8 @@ public class VirtualKeyboardController implements VirtualKeyView.KeyActionListen
                     return;
                 }
 
+                boolean menuWasVisible = streamMenuOverlay != null && streamMenuOverlay.getVisibility() == View.VISIBLE;
+
                 removeElements();
 
                 String activeId = VirtualKeyboardProfileManager.getActiveProfileId(context);
@@ -125,6 +164,7 @@ public class VirtualKeyboardController implements VirtualKeyView.KeyActionListen
                 pcKeyboardOverlay = new PcKeyboardOverlayView(context, conn, translator);
                 pcKeyboardOverlay.setHapticEnabled(vibrationEnabled);
                 pcKeyboardOverlay.setVibrationDuration(vibrationDuration);
+                pcKeyboardOverlay.setAlpha(pcKeyboardOpacity / 100f);
                 pcKeyboardOverlay.setVisibility(View.GONE);
 
                 int maxPcW = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 680f, context.getResources().getDisplayMetrics());
@@ -142,6 +182,7 @@ public class VirtualKeyboardController implements VirtualKeyView.KeyActionListen
                 mouseOverlay = new VirtualMouseOverlayView(context, conn);
                 mouseOverlay.setHapticEnabled(vibrationEnabled);
                 mouseOverlay.setVibrationDuration(vibrationDuration);
+                mouseOverlay.setAlpha(mouseOverlayOpacity / 100f);
                 mouseOverlay.setVisibility(View.GONE);
 
                 int mouseW = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 216f, context.getResources().getDisplayMetrics());
@@ -152,6 +193,65 @@ public class VirtualKeyboardController implements VirtualKeyView.KeyActionListen
                 mouseLp.leftMargin = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 20f, context.getResources().getDisplayMetrics());
                 mouseLp.topMargin = Math.max(0, height - mouseH - (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 60f, context.getResources().getDisplayMetrics()));
                 parentLayout.addView(mouseOverlay, mouseLp);
+
+                streamMenuOverlay = new StreamMenuOverlayView(context, new StreamMenuOverlayView.Host() {
+                    @Override
+                    public void onSwitchLayoutPack(String packId) {
+                        refreshLayout();
+                    }
+
+                    @Override
+                    public void onOpenLayoutEditor() {
+                        openInStreamEditor();
+                    }
+
+                    @Override
+                    public void onTogglePcKeyboard() {
+                        togglePcKeyboard();
+                    }
+
+                    @Override
+                    public void onToggleVirtualMouse() {
+                        togglePcMouse();
+                    }
+
+                    @Override
+                    public boolean isPcKeyboardVisible() {
+                        return pcKeyboardOverlay != null && pcKeyboardOverlay.getVisibility() == View.VISIBLE;
+                    }
+
+                    @Override
+                    public boolean isVirtualMouseVisible() {
+                        return mouseOverlay != null && mouseOverlay.getVisibility() == View.VISIBLE;
+                    }
+
+                    @Override
+                    public int getPcKeyboardOpacity() {
+                        return VirtualKeyboardController.this.getPcKeyboardOpacity();
+                    }
+
+                    @Override
+                    public void setPcKeyboardOpacity(int opacityPercent) {
+                        VirtualKeyboardController.this.setPcKeyboardOpacity(opacityPercent);
+                    }
+
+                    @Override
+                    public int getMouseOverlayOpacity() {
+                        return VirtualKeyboardController.this.getMouseOverlayOpacity();
+                    }
+
+                    @Override
+                    public void setMouseOverlayOpacity(int opacityPercent) {
+                        VirtualKeyboardController.this.setMouseOverlayOpacity(opacityPercent);
+                    }
+                });
+                streamMenuOverlay.setVisibility(View.GONE);
+                parentLayout.addView(streamMenuOverlay, new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT));
+                if (menuWasVisible) {
+                    streamMenuOverlay.showMenu();
+                }
             }
         });
     }
@@ -172,6 +272,9 @@ public class VirtualKeyboardController implements VirtualKeyView.KeyActionListen
         }
         if (mouseOverlay != null) {
             mouseOverlay.hideOverlay();
+        }
+        if (streamMenuOverlay != null) {
+            streamMenuOverlay.hideMenu();
         }
         stopActionScroll();
         for (VirtualKeyView v : keyViews) {
@@ -198,6 +301,10 @@ public class VirtualKeyboardController implements VirtualKeyView.KeyActionListen
         if (mouseOverlay != null) {
             parentLayout.removeView(mouseOverlay);
             mouseOverlay = null;
+        }
+        if (streamMenuOverlay != null) {
+            parentLayout.removeView(streamMenuOverlay);
+            streamMenuOverlay = null;
         }
     }
 
@@ -250,9 +357,9 @@ public class VirtualKeyboardController implements VirtualKeyView.KeyActionListen
     }
 
     private void applySubLayoutMouseMode(VirtualKeyboardProfileManager.SubLayout sub) {
-        if (sub == null) return;
         if (context instanceof com.limelight.Game) {
-            boolean useTouchpad = !VirtualKeyboardProfileManager.MOUSE_MODE_DIRECT.equals(sub.mouseInputMode);
+            boolean useTouchpad = sub == null
+                    || !VirtualKeyboardProfileManager.MOUSE_MODE_DIRECT.equals(sub.mouseInputMode);
             ((com.limelight.Game) context).setTouchscreenTrackpad(useTouchpad);
         }
     }
@@ -345,6 +452,112 @@ public class VirtualKeyboardController implements VirtualKeyView.KeyActionListen
         if (mouseOverlay != null) {
             mouseOverlay.toggleOverlay();
         }
+    }
+
+    public void toggleStreamMenu() {
+        if (editorOverlay != null) {
+            return;
+        }
+        if (streamMenuOverlay != null) {
+            streamMenuOverlay.toggleMenu();
+        }
+    }
+
+    public boolean isEditingLayout() {
+        return editorOverlay != null;
+    }
+
+    public boolean isPlayablePreview() {
+        return isPlayablePreview;
+    }
+
+    public boolean handleBackPressed() {
+        if (editorOverlay != null) {
+            return editorOverlay.handleBackPressed();
+        }
+        if (streamMenuOverlay != null) {
+            streamMenuOverlay.toggleMenu();
+            return true;
+        }
+        return false;
+    }
+
+    public void openInStreamEditor() {
+        if (editorOverlay != null || parentLayout == null) {
+            return;
+        }
+        hide();
+        isPlayablePreview = false;
+        String activeId = VirtualKeyboardProfileManager.getActiveProfileId(context);
+        editorOverlay = new VirtualKeyboardEditorView(context, activeId, new VirtualKeyboardEditorView.Host() {
+            @Override
+            public boolean isInStreamMode() {
+                return true;
+            }
+
+            @Override
+            public void onRequestCloseEditor() {
+                closeInStreamEditor();
+            }
+
+            @Override
+            public void onRequestPickImage() {
+            }
+
+            @Override
+            public void onPlayablePreviewChanged(boolean active) {
+                isPlayablePreview = active;
+                if (active) {
+                    applyInMemoryPackForPreview(editorOverlay.getCurrentPack(), editorOverlay.getCurrentSubLayoutId());
+                    if (editorOverlay != null) {
+                        editorOverlay.bringToFront();
+                    }
+                } else {
+                    hide();
+                    if (editorOverlay != null) {
+                        editorOverlay.bringToFront();
+                    }
+                }
+            }
+        });
+        parentLayout.addView(editorOverlay, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        editorOverlay.bringToFront();
+    }
+
+    private void applyInMemoryPackForPreview(VirtualKeyboardProfileManager.LayoutPackData pack, String subLayoutId) {
+        if (pack == null || parentLayout == null) return;
+        int width = parentLayout.getWidth();
+        int height = parentLayout.getHeight();
+        if (width <= 0 || height <= 0) return;
+
+        currentPack = pack;
+        VirtualKeyboardProfileManager.SubLayout target = subLayoutId != null ? pack.findSubLayout(subLayoutId) : null;
+        if (target == null) target = pack.getActiveOrFirstSubLayout();
+        currentSubLayout = target;
+        isHidden = false;
+        clearSubLayoutKeyViews();
+        List<VirtualKey> keys = (target != null && target.keys != null) ? target.keys : new ArrayList<VirtualKey>();
+        renderSubLayoutKeys(keys, width, height);
+        if (pcKeyboardOverlay != null) {
+            pcKeyboardOverlay.bringToFront();
+        }
+        if (mouseOverlay != null) {
+            mouseOverlay.bringToFront();
+        }
+        applySubLayoutMouseMode(target);
+        show();
+    }
+
+    private void closeInStreamEditor() {
+        isPlayablePreview = false;
+        if (editorOverlay != null) {
+            parentLayout.removeView(editorOverlay);
+            editorOverlay = null;
+        }
+        refreshLayout();
+        show();
     }
 
     private byte getModifierMask() {
@@ -493,6 +706,8 @@ public class VirtualKeyboardController implements VirtualKeyView.KeyActionListen
                 if (context instanceof com.limelight.Game) {
                     ((com.limelight.Game) context).toggleKeyboard();
                 }
+            } else if (key.code == VirtualKey.ACTION_CODE_TOGGLE_STREAM_MENU) {
+                toggleStreamMenu();
             } else if (key.code == VirtualKey.ACTION_CODE_SCROLL_UP) {
                 if (conn != null) {
                     conn.sendMouseHighResScroll((short) 120);
@@ -608,6 +823,12 @@ public class VirtualKeyboardController implements VirtualKeyView.KeyActionListen
             return false;
         }
 
+        if (editorOverlay != null && !isPlayablePreview) {
+            return true;
+        }
+        if (streamMenuOverlay != null && streamMenuOverlay.getVisibility() == View.VISIBLE) {
+            return true;
+        }
         if (pcKeyboardOverlay != null && pcKeyboardOverlay.getVisibility() == View.VISIBLE) {
             int[] pcLoc = new int[2];
             pcKeyboardOverlay.getLocationOnScreen(pcLoc);

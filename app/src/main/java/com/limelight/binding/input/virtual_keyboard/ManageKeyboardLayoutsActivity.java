@@ -159,38 +159,6 @@ public class ManageKeyboardLayoutsActivity extends Activity {
         inputName.setHint(R.string.vk_layout_name_hint);
         layout.addView(inputName);
 
-        final boolean hasActiveProfile = (activeProfileId != null && !activeProfileId.trim().isEmpty()
-                && VirtualKeyboardProfileManager.getProfileInfo(this, activeProfileId) != null);
-
-        final RadioGroup radioGroup;
-        final RadioButton rbCloneActive;
-        final RadioButton rbBlank;
-
-        if (hasActiveProfile) {
-            radioGroup = new RadioGroup(this);
-            radioGroup.setPadding(0, 20, 0, 10);
-
-            rbBlank = new RadioButton(this);
-            rbBlank.setId(View.generateViewId());
-            rbBlank.setText(R.string.vk_template_blank);
-            radioGroup.addView(rbBlank);
-
-            rbCloneActive = new RadioButton(this);
-            rbCloneActive.setId(View.generateViewId());
-            VirtualKeyboardProfileManager.LayoutProfileInfo activeInfo =
-                    VirtualKeyboardProfileManager.getProfileInfo(this, activeProfileId);
-            String activeName = activeInfo != null ? activeInfo.name : getString(R.string.vk_active_name_fallback);
-            rbCloneActive.setText(getString(R.string.vk_template_clone_format, activeName));
-            radioGroup.addView(rbCloneActive);
-
-            radioGroup.check(rbBlank.getId());
-            layout.addView(radioGroup);
-        } else {
-            radioGroup = null;
-            rbCloneActive = null;
-            rbBlank = null;
-        }
-
         new AlertDialog.Builder(this)
                 .setTitle(R.string.vk_create_layout_title)
                 .setView(layout)
@@ -202,15 +170,8 @@ public class ManageKeyboardLayoutsActivity extends Activity {
                             name = getString(R.string.vk_custom_layout_name_format, profileList.size() + 1);
                         }
 
-                        List<VirtualKey> initialKeys;
-                        if (rbCloneActive != null && rbCloneActive.isChecked()) {
-                            initialKeys = VirtualKeyboardProfileManager.loadProfile(ManageKeyboardLayoutsActivity.this, activeProfileId);
-                        } else {
-                            initialKeys = new ArrayList<>();
-                        }
-
                         VirtualKeyboardProfileManager.LayoutProfileInfo newProfile =
-                                VirtualKeyboardProfileManager.createProfile(ManageKeyboardLayoutsActivity.this, name, initialKeys);
+                                VirtualKeyboardProfileManager.createProfile(ManageKeyboardLayoutsActivity.this, name, new ArrayList<VirtualKey>());
 
                         if (activeProfileId == null || activeProfileId.isEmpty()) {
                             VirtualKeyboardProfileManager.setActiveProfileId(ManageKeyboardLayoutsActivity.this, newProfile.id);

@@ -140,14 +140,31 @@ public class VirtualKeyboardProfileManager {
         return getBackgroundImageFile(context, getActiveProfileId(context));
     }
 
+    private static final String DEFAULT_SCREEN_INTERACT_JSON =
+            "{\n" +
+            "  \"version\": 2,\n" +
+            "  \"name\": \"Screen interact\",\n" +
+            "  \"bgOpacity\": 100,\n" +
+            "  \"activeSubLayoutId\": \"sub_f9fbc1b0\",\n" +
+            "  \"subLayouts\": [\n" +
+            "    {\n" +
+            "      \"id\": \"sub_f9fbc1b0\",\n" +
+            "      \"name\": \"Main\",\n" +
+            "      \"mouseInputMode\": \"touchpad\",\n" +
+            "      \"keys\": \"[\\n  {\\n    \\\"id\\\": \\\"key_1795671611136\\\",\\n    \\\"label\\\": \\\"Keyboard\\\",\\n    \\\"type\\\": \\\"ACTION\\\",\\n    \\\"code\\\": 2,\\n    \\\"relX\\\": 0.003506822045892477,\\n    \\\"relY\\\": 0.7862971425056458,\\n    \\\"relW\\\": 0.07020319253206253,\\n    \\\"relH\\\": 0.07282333076000214,\\n    \\\"cornerRadius\\\": 0,\\n    \\\"textOpacity\\\": 100,\\n    \\\"bgOpacity\\\": 45,\\n    \\\"showBorder\\\": true,\\n    \\\"isSlide\\\": false,\\n    \\\"holdOutside\\\": false,\\n    \\\"absorbTouch\\\": false,\\n    \\\"isBlockTouch\\\": false,\\n    \\\"switchInputModeOnToggle\\\": false,\\n    \\\"changeLayout\\\": false,\\n    \\\"lockSquare\\\": false,\\n    \\\"isJoystick\\\": false,\\n    \\\"isScroll\\\": false,\\n    \\\"codeUp\\\": 51,\\n    \\\"codeDown\\\": 47,\\n    \\\"codeLeft\\\": 29,\\n    \\\"codeRight\\\": 32,\\n    \\\"extraCode1\\\": 0,\\n    \\\"extraCode2\\\": 0,\\n    \\\"extraCode3\\\": 0\\n  },\\n  {\\n    \\\"id\\\": \\\"key_1795671638058\\\",\\n    \\\"label\\\": \\\"Mouse\\\",\\n    \\\"type\\\": \\\"ACTION\\\",\\n    \\\"code\\\": 4,\\n    \\\"relX\\\": 0.003506820648908615,\\n    \\\"relY\\\": 0.7134737968444824,\\n    \\\"relW\\\": 0.07020319253206253,\\n    \\\"relH\\\": 0.07282333076000214,\\n    \\\"cornerRadius\\\": 0,\\n    \\\"textOpacity\\\": 100,\\n    \\\"bgOpacity\\\": 45,\\n    \\\"showBorder\\\": true,\\n    \\\"isSlide\\\": false,\\n    \\\"holdOutside\\\": false,\\n    \\\"absorbTouch\\\": false,\\n    \\\"isBlockTouch\\\": false,\\n    \\\"switchInputModeOnToggle\\\": false,\\n    \\\"changeLayout\\\": false,\\n    \\\"lockSquare\\\": false,\\n    \\\"isJoystick\\\": false,\\n    \\\"isScroll\\\": false,\\n    \\\"codeUp\\\": 51,\\n    \\\"codeDown\\\": 47,\\n    \\\"codeLeft\\\": 29,\\n    \\\"codeRight\\\": 32,\\n    \\\"extraCode1\\\": 0,\\n    \\\"extraCode2\\\": 0,\\n    \\\"extraCode3\\\": 0\\n  }\\n]\"\n" +
+            "    }\n" +
+            "  ]\n" +
+            "}";
+
     public static synchronized void ensureInitialized(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         String indexStr = prefs.getString(KEY_PROFILES_INDEX, null);
 
         if (indexStr == null) {
-            // Fresh initialization: do not create any default buttons layout
+            // Fresh initialization: seed the default "Screen interact" layout pack and activate it
             saveProfilesIndex(context, new ArrayList<LayoutProfileInfo>());
-            setActiveProfileId(context, null);
+            LayoutProfileInfo defaultPack = importProfileFromJson(context, DEFAULT_SCREEN_INTERACT_JSON, "Screen interact");
+            setActiveProfileId(context, defaultPack != null ? defaultPack.id : null);
         }
     }
 

@@ -340,7 +340,8 @@
     <!-- Virtual keyboard: layout editor menu -->
     <string name="vk_menu">Menu</string>
     <string name="vk_layout_menu">Layout Menu</string>
-    <string name="vk_editor_hint">Tap a button to inspect or add new buttons</string>
+    <string name="vk_editor_hint">Tap any button on screen to edit it, or add new buttons above.</string>
+    <string name="vk_editor_canvas_tip">Tip: While a button is selected, drag on empty space to move it, or use 2 fingers on empty space to resize it.</string>
     <string name="vk_add_button">Add New Button</string>
     <string name="vk_add_controller">Add D-Pad Controller</string>
     <string name="vk_preview_background">Preview Background</string>
@@ -348,8 +349,8 @@
     <string name="vk_clear_image">Clear Image</string>
     <string name="vk_save_layout">Save Layout</string>
     <string name="vk_reset_default">Reset to Default</string>
-    <string name="vk_exit">Exit</string>
-    <string name="vk_exit_unsaved">EXIT (Unsaved)</string>
+    <string name="vk_exit">Exit editor</string>
+    <string name="vk_exit_unsaved">Exit editor (Unsaved)</string>
     <string name="vk_close_menu">Close Menu</string>
     <string name="vk_duplicate_button">Duplicate Button</string>
     <string name="vk_delete_button">Delete This Button</string>
